@@ -12,5 +12,11 @@ Forge Config API port: https://www.curseforge.com/minecraft/mc-mods/forge-config
 and lastly, Fabric API: https://www.curseforge.com/minecraft/mc-mods/fabric-api
 
 # About me ⭐
-I'm a lazy guy. I was just bored and started coding for **Minecraft**
+I'm a lazy guy. I was just bored and started coding for **Minecraft**.
 The anonymous persona i use is **Kaito** and... yeah. That's all
+
+
+### Extra...
+
+The plans are in UNFINISHED---Touhou-little-tasks1.21.11-1.0.0---UNFINISHED/Plans.txt
+The finished ones are in UNFINISHED---Touhou-little-tasks1.21.11-1.0.0---UNFINISHED/Finished to port.txt
