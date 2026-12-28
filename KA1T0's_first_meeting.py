@@ -57,4 +57,4 @@ if len(words := input(">>   ").split()) == 1:
 else:
     say(f"{C['r']}Error, no name/wrong form typed. Please try again.", False)
 
-#Recomended to run in Termux if you want to see the color codes. Not sure about other apps. I only used Termux and GitHub.
+#Recomended to run in Termux if you want to see the color codes. Not sure about other apps. I only used Termux and GitHub. Also works for CMD if you have Python installed.
