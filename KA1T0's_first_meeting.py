@@ -1,60 +1,60 @@
-import time
+import sys, time, random
 
+C = {
+    "g": "\033[32m", "c": "\033[36m", "r": "\033[31m", "0": "\033[0m",
+    "b": "\033[34m", "m": "\033[35m", "y": "\033[33m", "p": "\033[95m",
+    "o": "\033[38;5;208m", "k": "\033[38;5;205m"
+}
 
-#####Color codes#####
-Green = "\033[32m"
-Cyan = "\033[36m"
-Red = "\033[31m"
-zero = "\033[0m"
-Blue = "\033[34m"
-Magenta = "\033[35m"
-Yellow = "\033[33m"
-Purple = "\033[95m"
-Orange = "\033[38;5;208m"
-Pink = "\033[38;5;205m"
+def say(msg, pause=True):
+    for ch in f"{msg}{C['0']}":
+        sys.stdout.write(ch)
+        sys.stdout.flush()
+        time.sleep(0.02)
+    input() if pause else print()
 
-#####another about colors#####
-import builtins
+def glitch(pre, target, post):
+    chars = "!@#$%&*?0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ"
+    for _ in range(15):
+        noise = "".join(random.choice(chars) for _ in target)
+        sys.stdout.write(f"\r{pre}{C['r']}{noise}{C['0']}")
+        sys.stdout.flush()
+        time.sleep(0.04)
+    sys.stdout.write(f"\r{pre}{C['k']}{target}{C['0']}{post}{C['0']}")
+    sys.stdout.flush()
+    input()
 
-def print(*args, **kwargs):
-    if args:
-        args = list(args)
-        args[-1] = str(args[-1]) + "\033[0m"
-    builtins.print(*args, **kwargs)
-
-def input(prompt=""):
-    return builtins.input(str(prompt) + "\033[0m")
-# -----------------------------------------------------
-
-
-
-#Main op
-print(Cyan + "Hai! Please input your name to start! (one word only. Allias/nicknames are fine.)" + zero)
+say(f"{C['c']}Hai! Please input your name to start! (one word only. Allias/nicknames are fine.)", False)
 time.sleep(0.5)
-name = input(">>   " )
 
-if len(name) > 0
-    partial = name.split()
-    
-    partial[0] = 1
-    print(f" " + Cyan + "Hai, {1}! Is that okay?")
+if len(words := input(">>   ").split()) == 1:
+    user = words[0]
+    say(f" {C['c']}Hai, {user}! Is that okay?", False)
     time.sleep(1)
-    input("Yeah, thought so." + zero + "(press enter to continue)")
-    input("Okay. Now I'll tell you... This actually isn't anything!")
-    input("Out of boredom, I posted this along. No reason why. Just wanted to.")
-    input(f"Now go. Shoo. Scram, {1}. May we meet again.")
-    input("Oh, you're still here?")
-    input("Okay. I'm Ka1t0. I will appear as a python file in every posts of Cyan-Angel01")
-    input("Yes. You will find me in Cyan-Angel01's posts." + Red + "...Unless he forgets to write me")
-    input(Cyan + "Everytime, my script will be different. And, the purpose of this script is to slowly reveal the real Cyan-Angel01")
-    input(Yellow + "So... yeah. Let me give you a hint before you go...")
-    input(zero + "His real name starts with K. Not Kaito. That's his anonymous persona.")
-    input(Cyan + "So... Yeah. That's all for now. Bye.")
-    input(zero + "(press enter to end)")
 
+    intro_lines = [
+        f"Yeah, thought so.{C['0']}(press enter to continue)",
+        "Okay. Now I'll tell you... This actually isn't anything!",
+        "Out of boredom, I posted this along. No reason why. Just wanted to.",
+        f"Now go. Shoo. Scram, {user}. May we meet again.",
+        "Oh, you're still here?"
+    ]
+    for line in intro_lines:
+        say(line)
+
+    glitch("Okay. I'm ", "Ka1t0", ". I will appear as a python file in every posts of Cyan-Angel01")
+
+    outro_lines = [
+        f"Yes. You will find me in Cyan-Angel01's posts.{C['r']}...Unless he forgets to write me",
+        f"{C['c']}Everytime, my script will be different. And, the purpose of this script is to slowly reveal the real Cyan-Angel01",
+        f"{C['y']}So... yeah. Let me give you a hint before you go...",
+        f"{C['0']}His real name starts with K. Not Kaito. That's his anonymous persona.",
+        f"{C['c']}So... Yeah. That's all for now. Bye.",
+        f"{C['0']}(press enter to end)"
+    ]
+    for line in outro_lines:
+        say(line)
 else:
-    print(Red + "Error, no name/wrong form typed. Please try again.")
-
-
+    say(f"{C['r']}Error, no name/wrong form typed. Please try again.", False)
 
 #Recomended to run in Termux if you want to see the color codes. Not sure about other apps. I only used Termux and GitHub.
