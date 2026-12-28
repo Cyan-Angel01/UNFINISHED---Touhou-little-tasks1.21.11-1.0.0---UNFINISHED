@@ -1,4 +1,4 @@
-import sys
+import sys, time
 
 
 def ty(text):
