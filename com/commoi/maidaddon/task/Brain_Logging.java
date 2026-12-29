@@ -112,6 +112,10 @@ public class Brain_Logging extends MultiTickTask<LivingEntity> {
         }
     }
 //Yeah...
+        @Override
+    protected boolean shouldKeepRunning(ServerWorld world, LivingEntity entity, long time) {
+        return this.treeBasePos != null && this.keepRunningTicks  treeLogs = this.findConnectedLogs(world, currentTarget);
+//Three
         this.breakProgress += progressPerTick / (float) Math.max(1, treeLogs.size());
         world.setBlockBreakingInfo(maid.getId(), currentTarget, (int) (this.breakProgress * 10.0F));
         if (this.breakProgress >= 1.0F) {
