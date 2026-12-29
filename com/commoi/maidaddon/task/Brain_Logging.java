@@ -92,8 +92,26 @@ public class Brain_Logging extends MultiTickTask<LivingEntity> {
                         this.finish(world, maid);
                         return;
                     }
-
-                    if (maid.squaredDistanceTo(Vec3d.ofCenter(this.treeBasePos))  treeLogs = this.findConnectedLogs(world, currentTarget);
+//Oops...
+                                       if (maid.squaredDistanceTo(Vec3d.ofCenter(this.treeBasePos)) > 9.0) {
+                        maid.getNavigation().startMovingTo(this.treeBasePos.getX() + 0.5, this.treeBasePos.getY(), this.treeBasePos.getZ() + 0.5, 0.6);
+                    } else {
+                        maid.getNavigation().stop();
+                        this.currentState = State.CHOPPING;
+                    }
+                    break;
+                case CHOPPING:
+                    if (this.treeBasePos == null || !this.isLog(world.getBlockState(this.treeBasePos))) {
+                        this.finish(world, maid);
+                        return;
+                    }
+                    maid.getNavigation().stop();
+                    this.processBreaking(world, maid, this.treeBasePos);
+                    break;
+            }
+        }
+    }
+//Yeah...
         this.breakProgress += progressPerTick / (float) Math.max(1, treeLogs.size());
         world.setBlockBreakingInfo(maid.getId(), currentTarget, (int) (this.breakProgress * 10.0F));
         if (this.breakProgress >= 1.0F) {
