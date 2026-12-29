@@ -8,6 +8,7 @@ com/commoi/maidaddon/config/MaidAddonConfig.java
 com/commoi/maidaddon/integration/ModMenuIntegration.java
 com/commoi/maidaddon/mixin/EntityMaidMixin.java
 com/commoi/maidaddon/task/Brain_Water.java
+com/commoi/maidaddon/task/Brain_Organizing.java
 com/commoi/maidaddon/task/Task_Water.java
 com/commoi/maidaddon/task/Brain_Fueling.java
 
