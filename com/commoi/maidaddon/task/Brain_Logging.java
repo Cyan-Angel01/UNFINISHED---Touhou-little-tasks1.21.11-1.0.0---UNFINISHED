@@ -199,7 +199,7 @@ public class Brain_Logging extends MultiTickTask<LivingEntity> {
     private List<BlockPos> findConnectedLogs(ServerWorld world, BlockPos startPos) {
         List<BlockPos> logs = new ArrayList<>();
 //sorry about this straight part
-List checkList = new ArrayList<>();
+List<BlockPos> checkList = new ArrayList<>();
 checkList.add(startPos);
 while (!checkList.isEmpty() && logs.size() < 50) {
 BlockPos current = checkList.remove(0);
@@ -212,10 +212,10 @@ checkList.add(current.offset(dir));
 }
 return logs;
 }
-private BlockPos findLowestLog(List logs) {
+private BlockPos findLowestLog(List<BlockPos> logs) {
 return logs.stream().min(Comparator.comparingInt(Vec3i::getY)).orElse(null);
 }
-private Optional findNearestTree(ServerWorld world, EntityMaid maid, int range) {
+private Optional<BlockPos> findNearestTree(ServerWorld world, EntityMaid maid, int range) {
 BlockPos maidPos = maid.getBlockPos();
 return BlockPos.findClosest(
 maidPos,
