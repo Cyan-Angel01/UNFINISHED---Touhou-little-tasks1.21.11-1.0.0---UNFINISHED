@@ -338,7 +338,7 @@ SoundCategory.NEUTRAL,
 );
 maid.swingHand(Hand.MAIN_HAND);
 }
-private FindResult findPotion(EntityMaid maid, Set<RegistryEntry> validPotions) {
+private FindResult findPotion(EntityMaid maid, Set<RegistryEntry<Potion>> validPotions) {
 if (this.isValidStack(maid.getMainHandStack(), validPotions)) {
 return new FindResult(true, maid.getMainHandStack(), -1, true, false);
 } else if (this.isValidStack(maid.getOffHandStack(), validPotions)) {
@@ -356,7 +356,7 @@ return new FindResult(true, stack, i, false, false);
 return new FindResult(false, ItemStack.EMPTY, -1, false, false);
 }
 }
-private boolean isValidStack(ItemStack stack, Set<RegistryEntry> validPotions) {
+private boolean isValidStack(ItemStack stack, Set<RegistryEntry<Potion>> validPotions) {
 if (stack.isEmpty()) {
 return false;
 } else if (!(stack.getItem() instanceof SplashPotionItem) && !(stack.getItem() instanceof LingeringPotionItem)) {
