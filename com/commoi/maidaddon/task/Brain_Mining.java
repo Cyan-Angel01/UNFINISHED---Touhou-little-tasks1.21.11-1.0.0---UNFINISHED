@@ -249,11 +249,11 @@ maid.getNavigation().stop();
 private int countVein(ServerWorld world, BlockPos startPos) {
 return this.scanVein(world, startPos).size();
 }
-private List scanVein(ServerWorld world, BlockPos startPos) {
+private List<BlockPos> scanVein(ServerWorld world, BlockPos startPos) {
 BlockState startState = world.getBlockState(startPos);
-Queue queue = new LinkedList<>();
-Set visited = new HashSet<>();
-List result = new ArrayList<>();
+Queue<BlockPos> queue = new LinkedList<>();
+Set<BlockPos> visited = new HashSet<>();
+List<BlockPos> result = new ArrayList<>();
 queue.add(startPos);
 visited.add(startPos);
 int limit = MaidAddonConfig.MINING_MAX_VEIN_SIZE.get();
@@ -276,9 +276,9 @@ queue.add(neighbor);
 }
 return result;
 }
-private Optional findNearestOre(ServerWorld world, EntityMaid maid, int range) {
+private Optional<BlockPos> findNearestOre(ServerWorld world, EntityMaid maid, int range) {
 BlockPos center = maid.getBlockPos();
-List potentialOres = new ArrayList<>();
+List<BlockPos> potentialOres = new ArrayList<>();
 for (BlockPos pos : BlockPos.iterate(center.add(-range, -range, -range), center.add(range, range, range))) {
 if (this.isOre(world.getBlockState(pos))) {
 potentialOres.add(pos.toImmutable());
