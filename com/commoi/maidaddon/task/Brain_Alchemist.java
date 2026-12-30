@@ -8,411 +8,416 @@ import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
-import net.minecraft.class_1268;
-import net.minecraft.class_1294;
-import net.minecraft.class_1304;
-import net.minecraft.LivingEntity;
-import net.minecraft.class_1310;
-import net.minecraft.class_1588;
-import net.minecraft.class_1657;
-import net.minecraft.class_1686;
-import net.minecraft.class_1799;
-import net.minecraft.class_1803;
-import net.minecraft.class_1828;
-import net.minecraft.Potion;
-import net.minecraft.class_1844;
-import net.minecraft.class_1847;
-import net.minecraft.class_243;
-import net.minecraft.class_3218;
-import net.minecraft.class_3417;
-import net.minecraft.class_3419;
-import net.minecraft.class_3486;
-import net.minecraft.Behavior;
+import net.minecraft.component.DataComponentTypes;
+import net.minecraft.component.type.PotionContentsComponent;
+import net.minecraft.entity.EquipmentSlot;
+import net.minecraft.entity.LivingEntity;
+import net.minecraft.entity.ai.brain.task.MultiTickTask;
+import net.minecraft.entity.effect.StatusEffects;
+import net.minecraft.entity.mob.HostileEntity;
+import net.minecraft.entity.projectile.thrown.LingeringPotionEntity;
+import net.minecraft.entity.projectile.thrown.PotionEntity;
+import net.minecraft.entity.projectile.thrown.SplashPotionEntity;
+import net.minecraft.item.ItemStack;
+import net.minecraft.item.LingeringPotionItem;
+import net.minecraft.item.SplashPotionItem;
+import net.minecraft.potion.Potion;
+import net.minecraft.potion.Potions;
+import net.minecraft.registry.entry.RegistryEntry;
+import net.minecraft.registry.tag.EntityTypeTags;
+import net.minecraft.registry.tag.FluidTags;
+import net.minecraft.server.world.ServerWorld;
+import net.minecraft.sound.SoundCategory;
+import net.minecraft.sound.SoundEvents;
+import net.minecraft.util.Hand;
+import net.minecraft.util.math.Vec3d;
 
-public class Brain_Alchemist extends Behavior<LivingEntity> {
-   private int cooldownTimer = 0;
-   private int aimTicks = 0;
-   private LivingEntity cachedTarget = null;
-   private FindResult cachedResult = null;
-   private static final double THROW_RANGE_SQ = (double)225.0F;
-   private static final int DARKNESS_THRESHOLD = 7;
-   private static final double MIN_THROW_DIST_SQ = (double)9.0F;
-   private static final Set<Potion> FIRE_POTIONS = new HashSet();
-   private static final Set<Potion> HEAL_POTIONS = new HashSet();
-   private static final Set<Potion> NIGHT_VISION_POTIONS = new HashSet();
-   private static final Set<Potion> SWIFTNESS_POTIONS = new HashSet();
-   private static final Set<Potion> LEAPING_POTIONS = new HashSet();
-   private static final Set<Potion> SLOW_FALLING_POTIONS = new HashSet();
-   private static final Set<Potion> WATER_BREATHING_POTIONS = new HashSet();
-   private static final Set<Potion> STRENGTH_POTIONS = new HashSet();
-   private static final Set<Potion> TURTLE_MASTER_POTIONS = new HashSet();
-   private static final Set<Potion> INVISIBILITY_POTIONS = new HashSet();
-   private static final Set<Potion> LUCK_POTIONS = new HashSet();
-   private static final Set<Potion> HARM_POTIONS = new HashSet();
-   private static final Set<Potion> POISON_POTIONS = new HashSet();
-   private static final Set<Potion> WEAKNESS_POTIONS = new HashSet();
-   private static final Set<Potion> SLOWNESS_POTIONS = new HashSet();
-   private static final Set<Potion> WITHER_POTIONS = new HashSet();
+public class Brain_Alchemist extends MultiTickTask<LivingEntity> {
+    private int cooldownTimer = 0;
+    private int aimTicks = 0;
+    private LivingEntity cachedTarget = null;
+    private FindResult cachedResult = null;
+    private static final double THROW_RANGE_SQ = 225.0;
+    private static final int DARKNESS_THRESHOLD = 7;
+    private static final double MIN_THROW_DIST_SQ = 9.0;
+    private static final Set<RegistryEntry<Potion>> FIRE_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> HEAL_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> NIGHT_VISION_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> SWIFTNESS_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> LEAPING_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> SLOW_FALLING_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> WATER_BREATHING_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> STRENGTH_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> TURTLE_MASTER_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> INVISIBILITY_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> LUCK_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> HARM_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> POISON_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> WEAKNESS_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> SLOWNESS_POTIONS = new HashSet<>();
+    private static final Set<RegistryEntry<Potion>> WITHER_POTIONS = new HashSet<>();
 
-   public Brain_Alchemist() {
-      super(ImmutableMap.of());
-   }
+    public Brain_Alchemist() {
+        super(ImmutableMap.of());
+    }
 
-   private float getHealThreshold() {
-      return ((Double)MaidAddonConfig.ALCHEMIST_HEAL_THRESHOLD.get()).floatValue();
-   }
+    private float getHealThreshold() {
+        return MaidAddonConfig.ALCHEMIST_HEAL_THRESHOLD.get().floatValue();
+    }
 
-   private List<LivingEntity> getTargets(EntityMaid maid, class_3218 world) {
-      List<LivingEntity> targets = new ArrayList();
-      LivingEntity owner = maid.method_35057();
-      if (owner != null && owner.method_5805() && maid.method_5858(owner) <= (double)225.0F) {
-         targets.add(owner);
-      }
+    private List<LivingEntity> getTargets(EntityMaid maid, ServerWorld world) {
+        List<LivingEntity> targets = new ArrayList<>();
+        LivingEntity owner = maid.getOwner();
+        if (owner != null && owner.isAlive() && 225.0 >= maid.squaredDistanceTo(owner)) {
+            targets.add(owner);
+        }
 
-      if ((Boolean)MaidAddonConfig.ALCHEMIST_POTIONS_SELF.get()) {
-         targets.add(maid);
-      }
+        if (MaidAddonConfig.ALCHEMIST_POTIONS_SELF.get()) {
+            targets.add(maid);
+        }
 
-      if ((Boolean)MaidAddonConfig.ALCHEMIST_THROW_NEGATIVE.get()) {
-         List<class_1588> enemies = world.method_8390(class_1588.class, maid.method_5829().method_1014((double)10.0F), (e) -> e.method_5805() && !e.method_5722(maid));
-         targets.addAll(enemies);
-      }
+        if (MaidAddonConfig.ALCHEMIST_THROW_NEGATIVE.get()) {
+            List<HostileEntity> enemies = world.getEntitiesByClass(
+                HostileEntity.class,
+                maid.getBoundingBox().expand(10.0),
+                e -> e.isAlive() && !e.isTeammate(maid)
+            );
+            targets.addAll(enemies);
+        }
 
-      return targets;
-   }
+        return targets;
+    }
 
-   protected boolean method_18919(class_3218 world, LivingEntity entity) {
-      if (entity instanceof EntityMaid maid) {
-         if (maid.method_24345()) {
-            return false;
-         } else if (this.cooldownTimer > 0) {
-            --this.cooldownTimer;
-            return false;
-         } else {
-            List<LivingEntity> targets = this.getTargets(maid, world);
-            if (targets.isEmpty()) {
-               return false;
+    @Override
+    protected boolean shouldRun(ServerWorld world, LivingEntity entity) {
+        if (entity instanceof EntityMaid maid) {
+            if (maid.isSitting()) {
+                return false;
+            } else if (this.cooldownTimer > 0) {
+                --this.cooldownTimer;
+                return false;
             } else {
-               for(LivingEntity target : targets) {
-                  FindResult res = this.determinePotionForTarget(world, maid, target);
-                  if (res != null && res.found) {
-                     this.cachedTarget = target;
-                     this.cachedResult = res;
-                     this.aimTicks = 0;
-                     return true;
-                  }
-               }
+                List<LivingEntity> targets = this.getTargets(maid, world);
+                if (targets.isEmpty()) {
+                    return false;
+                } else {
+                    for (LivingEntity target : targets) {
+                        FindResult res = this.determinePotionForTarget(world, maid, target);
+                        if (res != null && res.found) {
+                            this.cachedTarget = target;
+                            this.cachedResult = res;
+                            this.aimTicks = 0;
+                            return true;
+                        }
+                    }
 
-               this.cooldownTimer = 20;
-               return false;
+                    this.cooldownTimer = 20;
+                    return false;
+                }
             }
-         }
-      } else {
-         return false;
-      }
-   }
+        } else {
+            return false;
+        }
+    }
 
-   protected boolean method_18927(class_3218 world, LivingEntity entity, long time) {
-      return this.cachedTarget != null && this.cachedTarget.method_5805() && this.cachedResult != null;
-   }
+    @Override
+    protected boolean shouldKeepRunning(ServerWorld world, LivingEntity entity, long time) {
+        return this.cachedTarget != null && this.cachedTarget.isAlive() && this.cachedResult != null;
+    }
 
-   protected void method_18920(class_3218 world, LivingEntity entity, long time) {
-   }
+    @Override
+    protected void run(ServerWorld world, LivingEntity entity, long time) {
+    }
 
-   protected void method_18924(class_3218 world, LivingEntity entity, long time) {
-      if (entity instanceof EntityMaid maid) {
-         if (this.cachedTarget != null && this.cachedResult != null) {
-            if (this.cachedTarget instanceof class_1588) {
-               LivingEntity owner = maid.method_35057();
-               double friendlyFireRange = (Double)MaidAddonConfig.ALCHEMIST_FRIENDLY_FIRE_RANGE.get();
-               if (owner != null && owner.method_5858(this.cachedTarget) < friendlyFireRange * friendlyFireRange) {
-                  this.finish(world, maid, time);
-                  return;
-               }
+    @Override
+    protected void keepRunning(ServerWorld world, LivingEntity entity, long time) {
+        if (entity instanceof EntityMaid maid) {
+            if (this.cachedTarget != null && this.cachedResult != null) {
+                if (this.cachedTarget instanceof HostileEntity) {
+                    LivingEntity owner = maid.getOwner();
+                    double friendlyFireRange = MaidAddonConfig.ALCHEMIST_FRIENDLY_FIRE_RANGE.get();
+                    if (owner != null && friendlyFireRange * friendlyFireRange > owner.squaredDistanceTo(this.cachedTarget)) {
+                        this.finishRunning(world, maid, time);
+                        return;
+                    }
 
-               if (maid.method_5858(this.cachedTarget) < (double)9.0F) {
-                  class_243 awayVec = maid.method_19538().method_1020(this.cachedTarget.method_19538()).method_1029().method_1021((double)3.0F);
-                  maid.method_5942().method_6337(maid.method_23317() + awayVec.field_1352, maid.method_23318(), maid.method_23321() + awayVec.field_1350, 1.2);
-                  return;
-               }
+                    if (9.0 > maid.squaredDistanceTo(this.cachedTarget)) {
+                        Vec3d awayVec = maid.getPos().subtract(this.cachedTarget.getPos()).normalize().multiply(3.0);
+                        maid.getNavigation().startMovingTo(maid.getX() + awayVec.x, maid.getY(), maid.getZ() + awayVec.z, 1.2);
+                        return;
+                    }
+                }
+
+                maid.getLookControl().lookAt(this.cachedTarget, 30.0F, 30.0F);
+                int delayConfig = MaidAddonConfig.ALCHEMIST_THROW_DELAY.get();
+                if (delayConfig > this.aimTicks) {
+                    ++this.aimTicks;
+                } else {
+                    if (!this.cachedResult.isMainHand) {
+                        this.swapToMainHand(maid, this.cachedResult);
+                    }
+
+                    ItemStack handStack = maid.getMainHandStack();
+                    if (!handStack.isEmpty()) {
+                        this.performThrow(world, maid, this.cachedTarget, handStack);
+                        if (!MaidAddonConfig.ALCHEMIST_INFINITE_POTIONS.get()) {
+                            handStack.decrement(1);
+                        }
+                    }
+
+                    this.cooldownTimer = MaidAddonConfig.ALCHEMIST_THROW_COOLDOWN.get();
+                    this.cachedTarget = null;
+                    this.cachedResult = null;
+                    this.aimTicks = 0;
+                }
             }
+        }
+    }
 
-            maid.method_5988().method_6226(this.cachedTarget, 30.0F, 30.0F);
-            int delayConfig = (Integer)MaidAddonConfig.ALCHEMIST_THROW_DELAY.get();
-            if (this.aimTicks < delayConfig) {
-               ++this.aimTicks;
-            } else {
-               if (!this.cachedResult.isMainHand) {
-                  this.swapToMainHand(maid, this.cachedResult);
-               }
+    @Override
+    protected void finishRunning(ServerWorld world, LivingEntity entity, long time) {
+        this.cachedTarget = null;
+        this.cachedResult = null;
+        this.aimTicks = 0;
+    }
 
-               class_1799 handStack = maid.method_6047();
-               if (!handStack.method_7960()) {
-                  this.performThrow(world, maid, this.cachedTarget, handStack);
-                  if (!(Boolean)MaidAddonConfig.ALCHEMIST_INFINITE_POTIONS.get()) {
-                     handStack.method_7934(1);
-                  }
-               }
+    private void swapToMainHand(EntityMaid maid, FindResult result) {
+        ItemStack currentMain = maid.getMainHandStack();
+        ItemStack potionItem = result.stack;
+        if (result.isOffHand) {
+            maid.equipStack(EquipmentSlot.MAINHAND, potionItem);
+            maid.equipStack(EquipmentSlot.OFFHAND, currentMain);
+        } else if (result.slot != -1) {
+            maid.equipStack(EquipmentSlot.MAINHAND, potionItem);
+            maid.getMaidInv().setStackInSlot(result.slot, currentMain);
+        }
+    }
 
-               this.cooldownTimer = (Integer)MaidAddonConfig.ALCHEMIST_THROW_COOLDOWN.get();
-               this.cachedTarget = null;
-               this.cachedResult = null;
-               this.aimTicks = 0;
-            }
-         }
-      }
-   }
+    private FindResult determinePotionForTarget(ServerWorld world, EntityMaid maid, LivingEntity target) {
+        boolean isEnemy = target instanceof HostileEntity;
+        return isEnemy ? this.determineEnemyPotions(maid, target) : this.determineFriendlyPotions(world, maid, target);
+    }
 
-   protected void finish(class_3218 world, LivingEntity entity, long time) {
-      this.cachedTarget = null;
-      this.cachedResult = null;
-      this.aimTicks = 0;
-   }
-
-   private void swapToMainHand(EntityMaid maid, FindResult result) {
-      class_1799 currentMain = maid.method_6047();
-      class_1799 potionItem = result.stack;
-      if (result.isOffHand) {
-         maid.method_5673(class_1304.field_6173, potionItem);
-         maid.method_5673(class_1304.field_6171, currentMain);
-      } else if (result.slot != -1) {
-         maid.method_5673(class_1304.field_6173, potionItem);
-         maid.getMaidInv().setStackInSlot(result.slot, currentMain);
-      }
-
-   }
-
-   private FindResult determinePotionForTarget(class_3218 world, EntityMaid maid, LivingEntity target) {
-      boolean isEnemy = target instanceof class_1588;
-      return isEnemy ? this.determineEnemyPotions(maid, target) : this.determineFriendlyPotions(world, maid, target);
-   }
-
-   private FindResult determineFriendlyPotions(class_3218 world, EntityMaid maid, LivingEntity target) {
-      if (!(Boolean)MaidAddonConfig.ALCHEMIST_THROW_POSITIVE.get()) {
-         return null;
-      } else {
-         if (target.method_6032() < target.method_6063() * this.getHealThreshold()) {
-            FindResult res = this.findPotion(maid, HEAL_POTIONS);
-            if (res.found) {
-               return res;
-            }
-         }
-
-         if (target.method_5809() && !target.method_6059(class_1294.field_5918)) {
-            FindResult res = this.findPotion(maid, FIRE_POTIONS);
-            if (res.found) {
-               return res;
-            }
-         }
-
-         boolean inCombat = target.method_6052() != null || target.method_6065() != null;
-         if (inCombat) {
-            if (!target.method_6059(class_1294.field_5907)) {
-               FindResult res = this.findPotion(maid, TURTLE_MASTER_POTIONS);
-               if (res.found) {
-                  return res;
-               }
+    private FindResult determineFriendlyPotions(ServerWorld world, EntityMaid maid, LivingEntity target) {
+        if (!MaidAddonConfig.ALCHEMIST_THROW_POSITIVE.get()) {
+            return null;
+        } else {
+            if (target.getMaxHealth() * this.getHealThreshold() > target.getHealth()) {
+                FindResult res = this.findPotion(maid, HEAL_POTIONS);
+                if (res.found) {
+                    return res;
+                }
             }
 
-            if (!target.method_6059(class_1294.field_5910)) {
-               FindResult res = this.findPotion(maid, STRENGTH_POTIONS);
-               if (res.found) {
-                  return res;
-               }
-            }
-         }
-
-         if (target.field_6017 > 3.0F && !target.method_6059(class_1294.field_5906)) {
-            FindResult res = this.findPotion(maid, SLOW_FALLING_POTIONS);
-            if (res.found) {
-               return res;
-            }
-         }
-
-         if (target.method_5777(class_3486.field_15517) && !target.method_6059(class_1294.field_5923)) {
-            FindResult res = this.findPotion(maid, WATER_BREATHING_POTIONS);
-            if (res.found) {
-               return res;
-            }
-         }
-
-         if (world.method_22339(target.method_24515()) < 7 && !target.method_6059(class_1294.field_5925)) {
-            FindResult res = this.findPotion(maid, NIGHT_VISION_POTIONS);
-            if (res.found) {
-               return res;
-            }
-         }
-
-         if (!target.method_6059(class_1294.field_5904)) {
-            FindResult res = this.findPotion(maid, SWIFTNESS_POTIONS);
-            if (res.found) {
-               return res;
-            }
-         }
-
-         return null;
-      }
-   }
-
-   private FindResult determineEnemyPotions(EntityMaid maid, LivingEntity target) {
-      if (!(Boolean)MaidAddonConfig.ALCHEMIST_THROW_NEGATIVE.get()) {
-         return null;
-      } else {
-         class_1310 group = target.method_6046();
-         if (group == class_1310.field_6289) {
-            if ((Boolean)MaidAddonConfig.ALCHEMIST_HEAL_UNDEAD.get()) {
-               FindResult res = this.findPotion(maid, HEAL_POTIONS);
-               if (res.found) {
-                  return res;
-               }
-            }
-         } else if (group == class_1310.field_6293) {
-            FindResult harmRes = this.findPotion(maid, HARM_POTIONS);
-            if (harmRes.found) {
-               return harmRes;
-            }
-         } else {
-            FindResult defaultHarmRes = this.findPotion(maid, HARM_POTIONS);
-            if (defaultHarmRes.found) {
-               return defaultHarmRes;
+            if (target.isOnFire() && !target.hasStatusEffect(StatusEffects.FIRE_RESISTANCE)) {
+                FindResult res = this.findPotion(maid, FIRE_POTIONS);
+                if (res.found) {
+                    return res;
+                }
             }
 
-            if (!target.method_6059(class_1294.field_5899)) {
-               FindResult res = this.findPotion(maid, POISON_POTIONS);
-               if (res.found) {
-                  return res;
-               }
-            }
-         }
+            boolean inCombat = target.getAttacker() != null || target.getAttacking() != null;
+            if (inCombat) {
+                if (!target.hasStatusEffect(StatusEffects.RESISTANCE)) {
+                    FindResult res = this.findPotion(maid, TURTLE_MASTER_POTIONS);
+                    if (res.found) {
+                        return res;
+                    }
 
-         if (group != class_1310.field_6289 && !target.method_6059(class_1294.field_5920)) {
-            FindResult res = this.findPotion(maid, WITHER_POTIONS);
-            if (res.found) {
-               return res;
-            }
-         }
-
-         if (!target.method_6059(class_1294.field_5911)) {
-            FindResult res = this.findPotion(maid, WEAKNESS_POTIONS);
-            if (res.found) {
-               return res;
-            }
-         }
-
-         if (!target.method_6059(class_1294.field_5909)) {
-            FindResult res = this.findPotion(maid, SLOWNESS_POTIONS);
-            if (res.found) {
-               return res;
-            }
-         }
-
-         return null;
-      }
-   }
-
-   private void performThrow(class_3218 world, EntityMaid maid, LivingEntity target, class_1799 stack) {
-      class_243 spawnPos = maid.method_33571().method_1019(maid.method_5720().method_1021(0.3));
-      class_1686 potionEntity = new class_1686(world, maid);
-      potionEntity.method_16940(stack);
-      potionEntity.method_5814(spawnPos.field_1352, spawnPos.field_1351, spawnPos.field_1350);
-      double dx = target.method_23317() - maid.method_23317();
-      double dy = target.method_23323(0.33) - spawnPos.field_1351;
-      double dz = target.method_23321() - maid.method_23321();
-      double dist = Math.sqrt(dx * dx + dz * dz);
-      float velocity = 0.75F;
-      double arcFactor = dist * 0.15;
-      potionEntity.method_7485(dx, dy + arcFactor, dz, velocity, 4.0F);
-      world.method_8649(potionEntity);
-      world.method_43128((class_1657)null, maid.method_23317(), maid.method_23318(), maid.method_23321(), class_3417.field_14910, class_3419.field_15248, 0.5F, 0.4F / (world.method_8409().method_43057() * 0.4F + 0.8F));
-      maid.method_6104(class_1268.field_5808);
-   }
-
-   private FindResult findPotion(EntityMaid maid, Set<Potion> validPotions) {
-      if (this.isValidStack(maid.method_6047(), validPotions)) {
-         return new FindResult(true, maid.method_6047(), -1, true, false);
-      } else if (this.isValidStack(maid.method_6079(), validPotions)) {
-         return new FindResult(true, maid.method_6079(), -1, false, true);
-      } else {
-         if ((Boolean)MaidAddonConfig.ALCHEMIST_USE_BACKPACK.get()) {
-            ItemStackHandler inv = maid.getMaidInv();
-
-            for(int i = 0; i < inv.getSlots(); ++i) {
-               class_1799 stack = inv.getStackInSlot(i);
-               if (this.isValidStack(stack, validPotions)) {
-                  return new FindResult(true, stack, i, false, false);
-               }
-            }
-         }
-
-         return new FindResult(false, class_1799.field_8037, -1, false, false);
-      }
-   }
-
-   private boolean isValidStack(class_1799 stack, Set<Potion> validPotions) {
-      if (stack.method_7960()) {
-         return false;
-      } else if (!(stack.method_7909() instanceof class_1828) && !(stack.method_7909() instanceof class_1803)) {
-         return false;
-      } else {
-         Potion potion = class_1844.method_8063(stack);
-         return validPotions.contains(potion);
-      }
-   }
-
-   static {
-      FIRE_POTIONS.add(class_1847.field_8987);
-      FIRE_POTIONS.add(class_1847.field_8969);
-      HEAL_POTIONS.add(class_1847.field_8963);
-      HEAL_POTIONS.add(class_1847.field_8980);
-      HEAL_POTIONS.add(class_1847.field_8986);
-      HEAL_POTIONS.add(class_1847.field_8992);
-      HEAL_POTIONS.add(class_1847.field_9003);
-      SLOW_FALLING_POTIONS.add(class_1847.field_8974);
-      SLOW_FALLING_POTIONS.add(class_1847.field_8964);
-      WATER_BREATHING_POTIONS.add(class_1847.field_8994);
-      WATER_BREATHING_POTIONS.add(class_1847.field_9001);
-      STRENGTH_POTIONS.add(class_1847.field_8978);
-      STRENGTH_POTIONS.add(class_1847.field_8965);
-      STRENGTH_POTIONS.add(class_1847.field_8993);
-      TURTLE_MASTER_POTIONS.add(class_1847.field_8990);
-      TURTLE_MASTER_POTIONS.add(class_1847.field_8988);
-      TURTLE_MASTER_POTIONS.add(class_1847.field_8977);
-      NIGHT_VISION_POTIONS.add(class_1847.field_8968);
-      NIGHT_VISION_POTIONS.add(class_1847.field_8981);
-      SWIFTNESS_POTIONS.add(class_1847.field_9005);
-      SWIFTNESS_POTIONS.add(class_1847.field_8983);
-      SWIFTNESS_POTIONS.add(class_1847.field_8966);
-      LEAPING_POTIONS.add(class_1847.field_8979);
-      LEAPING_POTIONS.add(class_1847.field_8971);
-      LEAPING_POTIONS.add(class_1847.field_8998);
-      INVISIBILITY_POTIONS.add(class_1847.field_8997);
-      INVISIBILITY_POTIONS.add(class_1847.field_9000);
-      LUCK_POTIONS.add(class_1847.field_8995);
-      HARM_POTIONS.add(class_1847.field_9004);
-      HARM_POTIONS.add(class_1847.field_8973);
-      POISON_POTIONS.add(class_1847.field_8982);
-      POISON_POTIONS.add(class_1847.field_9002);
-      POISON_POTIONS.add(class_1847.field_8972);
-      WEAKNESS_POTIONS.add(class_1847.field_8975);
-      WEAKNESS_POTIONS.add(class_1847.field_8970);
-      SLOWNESS_POTIONS.add(class_1847.field_8996);
-      SLOWNESS_POTIONS.add(class_1847.field_8989);
-      SLOWNESS_POTIONS.add(class_1847.field_8976);
-   }
-
-   private static class FindResult {
-      boolean found;
-      class_1799 stack;
-      int slot;
-      boolean isMainHand;
-      boolean isOffHand;
-
-      public FindResult(boolean found, class_1799 stack, int slot, boolean isMainHand, boolean isOffHand) {
-         this.found = found;
-         this.stack = stack;
-         this.slot = slot;
-         this.isMainHand = isMainHand;
-         this.isOffHand = isOffHand;
-      }
-   }
+                   //SOrry
+                   //_________________________________________________________________________________________________________________________________
+}
+if (!target.hasStatusEffect(StatusEffects.STRENGTH)) {
+FindResult res = this.findPotion(maid, STRENGTH_POTIONS);
+if (res.found) {
+return res;
+}
+}
+}
+if (target.fallDistance > 3.0F && !target.hasStatusEffect(StatusEffects.SLOW_FALLING)) {
+FindResult res = this.findPotion(maid, SLOW_FALLING_POTIONS);
+if (res.found) {
+return res;
+}
+}
+if (target.isSubmergedIn(FluidTags.WATER) && !target.hasStatusEffect(StatusEffects.WATER_BREATHING)) {
+FindResult res = this.findPotion(maid, WATER_BREATHING_POTIONS);
+if (res.found) {
+return res;
+}
+}
+if (7 > world.getLightLevel(target.getBlockPos()) && !target.hasStatusEffect(StatusEffects.NIGHT_VISION)) {
+FindResult res = this.findPotion(maid, NIGHT_VISION_POTIONS);
+if (res.found) {
+return res;
+}
+}
+if (!target.hasStatusEffect(StatusEffects.SPEED)) {
+FindResult res = this.findPotion(maid, SWIFTNESS_POTIONS);
+if (res.found) {
+return res;
+}
+}
+return null;
+}
+}
+private FindResult determineEnemyPotions(EntityMaid maid, LivingEntity target) {
+if (!MaidAddonConfig.ALCHEMIST_THROW_NEGATIVE.get()) {
+return null;
+} else {
+boolean isUndead = target.getType().isIn(EntityTypeTags.UNDEAD);
+boolean isArthropod = target.getType().isIn(EntityTypeTags.ARTHROPOD);
+if (isUndead) {
+if (MaidAddonConfig.ALCHEMIST_HEAL_UNDEAD.get()) {
+FindResult res = this.findPotion(maid, HEAL_POTIONS);
+if (res.found) {
+return res;
+}
+}
+} else if (isArthropod) {
+FindResult harmRes = this.findPotion(maid, HARM_POTIONS);
+if (harmRes.found) {
+return harmRes;
+}
+} else {
+FindResult defaultHarmRes = this.findPotion(maid, HARM_POTIONS);
+if (defaultHarmRes.found) {
+return defaultHarmRes;
+}
+if (!target.hasStatusEffect(StatusEffects.POISON)) {
+FindResult res = this.findPotion(maid, POISON_POTIONS);
+if (res.found) {
+return res;
+}
+}
+}
+if (!isUndead && !target.hasStatusEffect(StatusEffects.WITHER)) {
+FindResult res = this.findPotion(maid, WITHER_POTIONS);
+if (res.found) {
+return res;
+}
+}
+if (!target.hasStatusEffect(StatusEffects.WEAKNESS)) {
+FindResult res = this.findPotion(maid, WEAKNESS_POTIONS);
+if (res.found) {
+return res;
+}
+}
+if (!target.hasStatusEffect(StatusEffects.SLOWNESS)) {
+FindResult res = this.findPotion(maid, SLOWNESS_POTIONS);
+if (res.found) {
+return res;
+}
+}
+return null;
+}
+}
+private void performThrow(ServerWorld world, EntityMaid maid, LivingEntity target, ItemStack stack) {
+Vec3d spawnPos = maid.getEyePos().add(maid.getRotationVector().multiply(0.3));
+PotionEntity potionEntity = stack.getItem() instanceof LingeringPotionItem
+? new LingeringPotionEntity(world, maid, stack)
+: new SplashPotionEntity(world, maid, stack);
+potionEntity.setPosition(spawnPos.x, spawnPos.y, spawnPos.z);
+double dx = target.getX() - maid.getX();
+double dy = target.getBodyY(0.33) - spawnPos.y;
+double dz = target.getZ() - maid.getZ();
+double dist = Math.sqrt(dx * dx + dz * dz);
+float velocity = 0.75F;
+double arcFactor = dist * 0.15;
+potionEntity.setVelocity(dx, dy + arcFactor, dz, velocity, 4.0F);
+world.spawnEntity(potionEntity);
+world.playSound(
+null,
+maid.getX(),
+maid.getY(),
+maid.getZ(),
+SoundEvents.ENTITY_SPLASH_POTION_THROW,
+SoundCategory.NEUTRAL,
+0.5F,
+0.4F / (world.getRandom().nextFloat() * 0.4F + 0.8F)
+);
+maid.swingHand(Hand.MAIN_HAND);
+}
+private FindResult findPotion(EntityMaid maid, Set<RegistryEntry> validPotions) {
+if (this.isValidStack(maid.getMainHandStack(), validPotions)) {
+return new FindResult(true, maid.getMainHandStack(), -1, true, false);
+} else if (this.isValidStack(maid.getOffHandStack(), validPotions)) {
+return new FindResult(true, maid.getOffHandStack(), -1, false, true);
+} else {
+if (MaidAddonConfig.ALCHEMIST_USE_BACKPACK.get()) {
+ItemStackHandler inv = maid.getMaidInv();
+for (int i = 0; i < inv.getSlots(); ++i) {
+ItemStack stack = inv.getStackInSlot(i);
+if (this.isValidStack(stack, validPotions)) {
+return new FindResult(true, stack, i, false, false);
+}
+}
+}
+return new FindResult(false, ItemStack.EMPTY, -1, false, false);
+}
+}
+private boolean isValidStack(ItemStack stack, Set<RegistryEntry> validPotions) {
+if (stack.isEmpty()) {
+return false;
+} else if (!(stack.getItem() instanceof SplashPotionItem) && !(stack.getItem() instanceof LingeringPotionItem)) {
+return false;
+} else {
+PotionContentsComponent contents = stack.getOrDefault(DataComponentTypes.POTION_CONTENTS, PotionContentsComponent.DEFAULT);
+return contents.potion().map(validPotions::contains).orElse(false);
+}
+}
+static {
+FIRE_POTIONS.add(Potions.FIRE_RESISTANCE);
+FIRE_POTIONS.add(Potions.LONG_FIRE_RESISTANCE);
+HEAL_POTIONS.add(Potions.HEALING);
+HEAL_POTIONS.add(Potions.STRONG_HEALING);
+HEAL_POTIONS.add(Potions.REGENERATION);
+HEAL_POTIONS.add(Potions.LONG_REGENERATION);
+HEAL_POTIONS.add(Potions.STRONG_REGENERATION);
+SLOW_FALLING_POTIONS.add(Potions.SLOW_FALLING);
+SLOW_FALLING_POTIONS.add(Potions.LONG_SLOW_FALLING);
+WATER_BREATHING_POTIONS.add(Potions.WATER_BREATHING);
+WATER_BREATHING_POTIONS.add(Potions.LONG_WATER_BREATHING);
+STRENGTH_POTIONS.add(Potions.STRENGTH);
+STRENGTH_POTIONS.add(Potions.LONG_STRENGTH);
+STRENGTH_POTIONS.add(Potions.STRONG_STRENGTH);
+TURTLE_MASTER_POTIONS.add(Potions.TURTLE_MASTER);
+TURTLE_MASTER_POTIONS.add(Potions.LONG_TURTLE_MASTER);
+TURTLE_MASTER_POTIONS.add(Potions.STRONG_TURTLE_MASTER);
+NIGHT_VISION_POTIONS.add(Potions.NIGHT_VISION);
+NIGHT_VISION_POTIONS.add(Potions.LONG_NIGHT_VISION);
+SWIFTNESS_POTIONS.add(Potions.SWIFTNESS);
+SWIFTNESS_POTIONS.add(Potions.LONG_SWIFTNESS);
+SWIFTNESS_POTIONS.add(Potions.STRONG_SWIFTNESS);
+LEAPING_POTIONS.add(Potions.LEAPING);
+LEAPING_POTIONS.add(Potions.LONG_LEAPING);
+LEAPING_POTIONS.add(Potions.STRONG_LEAPING);
+INVISIBILITY_POTIONS.add(Potions.INVISIBILITY);
+INVISIBILITY_POTIONS.add(Potions.LONG_INVISIBILITY);
+LUCK_POTIONS.add(Potions.LUCK);
+HARM_POTIONS.add(Potions.HARMING);
+HARM_POTIONS.add(Potions.STRONG_HARMING);
+POISON_POTIONS.add(Potions.POISON);
+POISON_POTIONS.add(Potions.LONG_POISON);
+POISON_POTIONS.add(Potions.STRONG_POISON);
+WEAKNESS_POTIONS.add(Potions.WEAKNESS);
+WEAKNESS_POTIONS.add(Potions.LONG_WEAKNESS);
+SLOWNESS_POTIONS.add(Potions.SLOWNESS);
+SLOWNESS_POTIONS.add(Potions.LONG_SLOWNESS);
+SLOWNESS_POTIONS.add(Potions.STRONG_SLOWNESS);
+}
+private static class FindResult {
+boolean found;
+ItemStack stack;
+int slot;
+boolean isMainHand;
+boolean isOffHand;
+public FindResult(boolean found, ItemStack stack, int slot, boolean isMainHand, boolean isOffHand) {
+this.found = found;
+this.stack = stack;
+this.slot = slot;
+this.isMainHand = isMainHand;
+this.isOffHand = isOffHand;
+}
+}
 }
